@@ -4,6 +4,8 @@
 
 Built with Python and Django by **Mashail** as a portfolio project.
 
+**Live demo:** https://compliance-tracker-y0vq.onrender.com (click *Try the live demo*; the free server may take up to a minute to wake up)
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ---
