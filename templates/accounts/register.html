@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Create workspace{% endblock %}
+{% block public %}
+<div class="auth card">
+  <h1>Create your workspace</h1><p class="muted">You will be the admin of your company's compliance register.</p>
+  <form method="post" class="form">{% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <button class="btn" style="width:100%;justify-content:center">Create workspace</button>
+  </form>
+  <p class="small muted" style="margin-top:16px">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+</div>
+{% endblock %}

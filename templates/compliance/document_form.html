@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow"><a href="{% url 'document_list' %}">Documents</a></div><h1>{{ title }}</h1></div></div>
+<div class="card form">
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <div class="actions"><button class="btn">Save</button>
+      <a class="btn ghost" href="{% if doc %}{{ doc.get_absolute_url }}{% else %}{% url 'document_list' %}{% endif %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Compliance Tracker{% endblock %} · Compliance Tracker</title>
+  <meta name="description" content="Track commercial registrations, municipal licenses, iqamas and every permit your company needs, with expiry alerts and a compliance dashboard.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% if company %}
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">CT</span> Compliance Tracker</a>
+    {% with u=request.resolver_match.url_name %}
+    <a class="nav {% if u == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">▦ Dashboard</a>
+    <a class="nav {% if u == 'alerts' %}active{% endif %}" href="{% url 'alerts' %}">⚑ Alerts
+      {% if alert_count %}<span class="count">{{ alert_count }}</span>{% endif %}</a>
+    <a class="nav {% if u|slice:':8' == 'document' %}active{% endif %}" href="{% url 'document_list' %}">▤ Documents</a>
+    <a class="nav {% if u|slice:':8' == 'employee' %}active{% endif %}" href="{% url 'employee_list' %}">☺ Employees</a>
+    <a class="nav {% if u == 'branch_list' %}active{% endif %}" href="{% url 'branch_list' %}">⌂ Branches</a>
+    {% endwith %}
+    <div class="spacer"></div>
+    <div class="who">
+      <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+      {{ company.name }}<br>{{ membership.get_role_display }}
+      <form method="post" action="{% url 'logout' %}" style="margin-top:8px">{% csrf_token %}
+        <button class="btn ghost" style="color:#DCEBE7;border-color:rgba(255,255,255,.3);padding:5px 12px">Log out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main">
+    {% if membership and not membership.can_edit %}
+      <div class="demo-banner"><span><b>Read-only demo.</b> All names and numbers are fictional.</span>
+        <a href="{% url 'register' %}">Create your own workspace →</a></div>
+    {% endif %}
+    {% include "partials/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+  <header class="public-top">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark">CT</span> Compliance Tracker</a>
+    <div class="actions">
+      {% if request.user.is_authenticated %}
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn ghost">Log out</button></form>
+      {% else %}
+        <a class="btn ghost" href="{% url 'login' %}">Log in</a>
+        <a class="btn" href="{% url 'register' %}">Create workspace</a>
+      {% endif %}
+    </div>
+  </header>
+  <div style="max-width:1240px;margin:0 auto;padding:0 48px">{% include "partials/messages.html" %}</div>
+  {% block public %}{% endblock %}
+  <footer class="footer">Built with Python &amp; Django by Mashail · Portfolio project</footer>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

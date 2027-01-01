@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Employees{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">People</div><h1>Employees</h1><div class="muted">{{ employees|length }} employees</div></div>
+  {% if membership.can_edit %}<a class="btn" href="{% url 'employee_create' %}">+ Add employee</a>{% endif %}</div>
+<div class="card table-wrap"><table>
+  <thead><tr><th>Name</th><th>No.</th><th>Job title</th><th>Branch</th><th>Nationality</th><th class="num">Documents</th><th class="num">Due soon</th><th class="num">Expired</th></tr></thead>
+  <tbody>
+  {% for e in employees %}
+    <tr><td><a href="{% url 'document_list' %}?q={{ e.full_name|urlencode }}"><b>{{ e.full_name }}</b></a>{% if not e.is_active %} <span class="small muted">(inactive)</span>{% endif %}</td>
+      <td class="small">{{ e.employee_no }}</td><td>{{ e.job_title }}</td><td>{{ e.branch|default:"–" }}</td>
+      <td>{{ e.nationality }}</td><td class="num">{{ e.doc_count }}</td><td class="num">{{ e.due_soon }}</td>
+      <td class="num" {% if e.expired %}style="color:var(--burgundy);font-weight:700"{% endif %}>{{ e.expired }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="empty">No employees yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% endblock %}

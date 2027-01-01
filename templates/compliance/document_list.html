@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Register</div><h1>Documents</h1><div class="muted">{{ total }} matching</div></div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'export_csv' %}?{{ querystring }}">⇩ Export these to CSV</a>
+    {% if membership.can_edit %}<a class="btn" href="{% url 'document_create' %}">+ Add document</a>{% endif %}
+  </div>
+</div>
+<form class="filters card" method="get">
+  <div><label>Search</label><input name="q" value="{{ request.GET.q }}" placeholder="Number, employee, note…"></div>
+  <div><label>Status</label><select name="status"><option value="">All</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>Branch</label><select name="branch"><option value="">All</option>
+    {% for b in branches %}<option value="{{ b.pk }}" {% if request.GET.branch == b.pk|stringformat:"d" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+  <div><label>Type</label><select name="type"><option value="">All</option>
+    {% for t in types %}<option value="{{ t.pk }}" {% if request.GET.type == t.pk|stringformat:"d" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div><label>Scope</label><select name="scope"><option value="">All</option>
+    {% for v, l in scopes %}<option value="{{ v }}" {% if request.GET.scope == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="actions"><button class="btn">Filter</button><a class="btn ghost" href="{% url 'document_list' %}">Clear</a></div>
+</form>
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Document</th><th>Holder</th><th>Branch</th><th>No.</th><th>Expiry</th><th>Time left</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for doc in page %}
+      <tr>
+        <td><a href="{{ doc.get_absolute_url }}"><b>{{ doc.doc_type }}</b></a><div class="small muted ar">{{ doc.doc_type.name_ar }}</div></td>
+        <td>{{ doc.holder }}</td><td>{{ doc.branch|default:"–" }}</td><td class="small">{{ doc.number|default:"–" }}</td>
+        <td>{{ doc.expiry_date|date:"j M Y" }}</td><td>{% include "partials/days.html" %}</td>
+        <td>{% include "partials/status.html" %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="7" class="empty">No documents match these filters.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if page.paginator.num_pages > 1 %}
+  <div class="pagination">
+    {% if page.has_previous %}<a class="btn ghost" href="?{{ querystring }}&page={{ page.previous_page_number }}">← Previous</a>{% endif %}
+    <span class="muted small">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn ghost" href="?{{ querystring }}&page={{ page.next_page_number }}">Next →</a>{% endif %}
+  </div>{% endif %}
+</div>
+{% endblock %}

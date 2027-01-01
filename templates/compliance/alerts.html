@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Action list</div><h1>Alerts</h1>
+  <div class="muted">Email reminders go out at 60, 30 and 7 days, plus an overdue notice.</div></div></div>
+{% with docs=expired %}<div class="card" style="margin-bottom:18px;border-left:5px solid var(--burgundy)">
+  <h2>Expired <span class="badge expired">{{ docs.count }}</span></h2><div class="sub">Renew immediately to avoid fines</div>
+  {% include "compliance/_alert_table.html" %}</div>{% endwith %}
+{% with docs=due_soon %}<div class="card" style="margin-bottom:18px;border-left:5px solid var(--gold)">
+  <h2>Due in {{ due_soon_days }} days <span class="badge due_soon">{{ docs.count }}</span></h2><div class="sub">Start the renewal now</div>
+  {% include "compliance/_alert_table.html" %}</div>{% endwith %}
+{% with docs=upcoming %}<div class="card" style="border-left:5px solid #D6C7A1">
+  <h2>Due in {{ upcoming_days }} days <span class="badge upcoming">{{ docs.count }}</span></h2><div class="sub">Plan ahead</div>
+  {% include "compliance/_alert_table.html" %}</div>{% endwith %}
+{% endblock %}

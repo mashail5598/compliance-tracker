@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block public %}
+<div class="auth card">
+  <h1>Log in</h1><p class="muted">Welcome back.</p>
+  <form method="post" class="form">{% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <button class="btn" style="width:100%;justify-content:center">Log in</button>
+  </form>
+  <p class="small muted" style="margin-top:16px">No account? <a href="{% url 'register' %}">Create a workspace</a> or
+    <form method="post" action="{% url 'demo_login' %}" style="display:inline">{% csrf_token %}<button class="btn ghost" style="padding:2px 8px">try the demo</button></form></p>
+</div>
+{% endblock %}

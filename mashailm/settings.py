@@ -1,191 +1,172 @@
+"""
+Settings for the Compliance Tracker project.
+
+Every secret comes from environment variables (see .env.example).
+Nothing sensitive is stored in the repository.
+"""
 from pathlib import Path
 import os
-from dotenv import load_dotenv
-import cloudinary
-import cloudinary.uploader
-import cloudinary.api
 
-# ==================================================
-# LOAD ENV
-# ==================================================
+import dj_database_url
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / '.env')
+load_dotenv(BASE_DIR / ".env")
+
+
+def env_list(name, default=""):
+    return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
+
 
 # ==================================================
 # SECURITY
 # ==================================================
+DEBUG = os.getenv("DEBUG", "False") == "True"
+
 SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "dev-only-insecure-key"
+    else:
+        raise RuntimeError("SECRET_KEY environment variable is required when DEBUG is False")
 
-DEBUG = os.getenv("DEBUG") == "True"
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "").split(",")
+# Render sets this automatically for every web service
+RENDER_HOST = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
 
-# 🔐 ضروري جدًا لـ Render (HTTPS Proxy)
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-
-# 🔥 مؤقت — يسمح برؤية الخطأ في Logs فقط
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 if not DEBUG:
-    LOGGING = {
-        "version": 1,
-        "disable_existing_loggers": False,
-        "handlers": {
-            "console": {
-                "class": "logging.StreamHandler",
-            },
-        },
-        "root": {
-            "handlers": ["console"],
-            "level": "ERROR",
-        },
-    }
-
-# ==================================================
-# CSRF (إجباري في الإنتاج)
-# ==================================================
-CSRF_TRUSTED_ORIGINS = [
-    "https://mashailm.onrender.com",
-]
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 # ==================================================
 # APPLICATIONS
 # ==================================================
 INSTALLED_APPS = [
-
-    # Django
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-
-    # Cloudinary
-    'cloudinary',
-    'cloudinary_storage',
-
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.humanize",
     # Project apps
-    'pages.apps.PagesConfig',
-    'accounts.apps.AccountsConfig',
-    'store.apps.StoreConfig',
-    'orders.apps.OrdersConfig',
+    "accounts.apps.AccountsConfig",
+    "compliance.apps.ComplianceConfig",
 ]
 
-# ==================================================
-# MIDDLEWARE
-# ==================================================
 MIDDLEWARE = [
-
-    # 🔥 WhiteNoise
-    'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
-
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-# ==================================================
-# URL CONFIG
-# ==================================================
-ROOT_URLCONF = 'mashailm.urls'
+ROOT_URLCONF = "mashailm.urls"
 
-# ==================================================
-# TEMPLATES
-# ==================================================
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.debug',
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "compliance.context_processors.current_company",
             ],
         },
     },
 ]
 
-# ==================================================
-# WSGI
-# ==================================================
-WSGI_APPLICATION = 'mashailm.wsgi.application'
+WSGI_APPLICATION = "mashailm.wsgi.application"
 
 # ==================================================
 # DATABASE
+# SQLite locally; PostgreSQL in production through DATABASE_URL
 # ==================================================
-if DEBUG:
-    DATABASES = {
-        'default': {
-            'ENGINE': os.getenv("DEV_DB_ENGINE"),
-            'NAME': BASE_DIR / os.getenv("DEV_DB_NAME"),
-        }
-    }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': os.getenv("PROD_DB_ENGINE"),
-            'NAME': os.getenv("PROD_DB_NAME"),
-            'USER': os.getenv("PROD_DB_USER"),
-            'PASSWORD': os.getenv("PROD_DB_PASSWORD"),
-            'HOST': os.getenv("PROD_DB_HOST"),
-            'PORT': os.getenv("PROD_DB_PORT"),
-            'CONN_MAX_AGE': 600,
-        }
-    }
+DATABASES = {
+    "default": dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,
+    )
+}
 
 # ==================================================
-# PASSWORD VALIDATION
+# AUTH
 # ==================================================
+AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "home"
+
 AUTH_PASSWORD_VALIDATORS = [
-    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
 # ==================================================
 # LANGUAGE & TIME
 # ==================================================
-LANGUAGE_CODE = 'ar'
-TIME_ZONE = 'Asia/Riyadh'
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "Asia/Riyadh"
 USE_I18N = True
 USE_TZ = True
 
 # ==================================================
-# STATIC FILES
+# STATIC & MEDIA FILES
 # ==================================================
-STATIC_URL = '/static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
-STATICFILES_STORAGE = (
-    'whitenoise.storage.CompressedManifestStaticFilesStorage'
-)
-
-# ==================================================
-# CLOUDINARY
-# ==================================================
-cloudinary.config(
-    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
-    api_key=os.getenv("CLOUDINARY_API_KEY"),
-    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
-    secure=True
-)
-
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
-MEDIA_URL = '/media/'
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        )
+    },
+}
 
 # ==================================================
-# DEFAULT PRIMARY KEY
+# EMAIL (expiry alerts)
+# Printed to the console unless an SMTP host is configured
 # ==================================================
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+if os.getenv("EMAIL_HOST"):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.getenv("EMAIL_HOST")
+    EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = True
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "alerts@example.com")
 
-# ==================================================
-# CUSTOM USER
-# ==================================================
-AUTH_USER_MODEL = 'accounts.User'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+if not DEBUG:
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "handlers": {"console": {"class": "logging.StreamHandler"}},
+        "root": {"handlers": ["console"], "level": "ERROR"},
+    }

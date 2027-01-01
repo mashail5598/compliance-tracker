@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.doc_type }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow"><a href="{% url 'document_list' %}">Documents</a> / {{ doc.doc_type.get_scope_display }}</div>
+    <h1>{{ doc.doc_type }} <span class="ar muted" style="font-size:20px">{{ doc.doc_type.name_ar }}</span></h1>
+    <div style="margin-top:6px">{% include "partials/status.html" %} <span class="muted" style="margin-left:6px">{% include "partials/days.html" %}</span></div></div>
+  {% if membership.can_edit %}<div class="actions"><a class="btn ghost" href="{% url 'document_update' doc.pk %}">Edit</a></div>{% endif %}
+</div>
+<div class="grid two">
+  <div class="card">
+    <dl class="detail-grid">
+      <div><dt>Holder</dt><dd>{{ doc.holder }}</dd></div>
+      <div><dt>Branch</dt><dd>{{ doc.branch|default:"–" }}</dd></div>
+      <div><dt>Document no.</dt><dd>{{ doc.number|default:"–" }}</dd></div>
+      <div><dt>Issue date</dt><dd>{{ doc.issue_date|date:"j M Y"|default:"–" }}</dd></div>
+      <div><dt>Expiry date</dt><dd>{{ doc.expiry_date|date:"j M Y" }}</dd></div>
+      <div><dt>Issuing authority</dt><dd>{{ doc.doc_type.authority|default:"–" }}</dd></div>
+      <div><dt>Responsible</dt><dd>{{ doc.responsible|default:"–" }}</dd></div>
+      <div><dt>Attachment</dt><dd>{% if doc.attachment %}<a href="{{ doc.attachment.url }}">Download</a>{% else %}–{% endif %}</dd></div>
+      <div><dt>Last updated</dt><dd>{{ doc.updated_at|date:"j M Y" }}</dd></div>
+    </dl>
+    {% if doc.notes %}<p style="margin-top:16px"><b>Notes</b><br>{{ doc.notes|linebreaksbr }}</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Record a renewal</h2><div class="sub">Keeps the old date in the audit trail below</div>
+    {% if membership.can_edit %}
+    <form method="post" action="{% url 'document_renew' doc.pk %}" class="form">{% csrf_token %}
+      {% with form=renew_form %}{% include "partials/form_fields.html" %}{% endwith %}
+      <button class="btn">Save renewal</button>
+    </form>
+    {% else %}<p class="muted">Renewals are disabled in the read-only demo.</p>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <h2>Renewal history</h2><div class="sub">Audit trail</div>
+  <table>
+    <thead><tr><th>Renewed on</th><th>Previous expiry</th><th>New expiry</th><th>By</th><th>On time?</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for r in renewals %}
+      <tr><td>{{ r.renewed_at|date:"j M Y" }}</td><td>{{ r.previous_expiry|date:"j M Y" }}</td><td>{{ r.new_expiry|date:"j M Y" }}</td>
+        <td>{{ r.renewed_by|default:"–" }}</td>
+        <td>{% if r.renewed_late %}<span class="badge expired">Late</span>{% else %}<span class="badge valid">On time</span>{% endif %}</td>
+        <td class="small">{{ r.note }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="empty">No renewals recorded yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if membership.role == 'admin' %}
+<form method="post" action="{% url 'document_delete' doc.pk %}" style="margin-top:18px" onsubmit="return confirm('Delete this document and its history?');">{% csrf_token %}
+  <button class="btn danger">Delete document</button></form>
+{% endif %}
+{% endblock %}

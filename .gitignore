@@ -1,0 +1,23 @@
+# Secrets and local settings
+.env
+*.env
+!.env.example
+
+# Local database and uploads
+db.sqlite3
+media/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Django collectstatic output
+staticfiles/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

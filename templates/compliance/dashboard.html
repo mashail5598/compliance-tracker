@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Compliance overview</div><h1>{{ company.name }}</h1>
+    <div class="muted">As of {% now "j F Y" %}</div></div>
+  <div class="actions">
+    <a class="btn ghost" href="{% url 'export_csv' %}">⇩ Export CSV</a>
+    {% if membership.can_edit %}<a class="btn" href="{% url 'document_create' %}">+ Add document</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid kpis">
+  <div class="card kpi green"><div class="label">Compliance rate</div>
+    <div class="value">{% if summary.compliance_rate is not None %}{{ summary.compliance_rate }}%{% else %}–{% endif %}</div>
+    <div class="note">Documents that are not expired</div></div>
+  <div class="card kpi"><div class="label">Documents tracked</div><div class="value">{{ summary.total }}</div>
+    <div class="note">{{ summary.valid }} valid for 60+ days</div></div>
+  <div class="card kpi gold"><div class="label">Due in {{ due_soon_days }} days</div><div class="value">{{ summary.due_soon }}</div>
+    <div class="note">+{{ summary.upcoming }} due in {{ upcoming_days }} days</div></div>
+  <div class="card kpi red"><div class="label">Expired</div><div class="value">{{ summary.expired }}</div>
+    <div class="note"><a href="{% url 'document_list' %}?status=expired">Renew now →</a></div></div>
+  <div class="card kpi"><div class="label">On-time renewals</div>
+    <div class="value">{% if on_time_rate is not None %}{{ on_time_rate }}%{% else %}–{% endif %}</div>
+    <div class="note">of {{ renewal_total }} recorded renewals</div></div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <h2>Renewal workload</h2><div class="sub">Documents expiring each month, next 12 months</div>
+    <div style="height:330px"><canvas id="workload" aria-label="Bar chart of documents expiring each month for the next 12 months"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Status mix</h2><div class="sub">All {{ summary.total }} documents</div>
+    <div style="height:200px"><canvas id="mix" aria-label="Doughnut chart of documents by status"></canvas></div>
+    <table style="margin-top:10px" class="small">
+      <tr><td><span class="badge valid">Valid</span></td><td class="num">{{ summary.valid }}</td></tr>
+      <tr><td><span class="badge upcoming">Due in {{ upcoming_days }} days</span></td><td class="num">{{ summary.upcoming }}</td></tr>
+      <tr><td><span class="badge due_soon">Due in {{ due_soon_days }} days</span></td><td class="num">{{ summary.due_soon }}</td></tr>
+      <tr><td><span class="badge expired">Expired</span></td><td class="num">{{ summary.expired }}</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="grid two">
+  <div class="card">
+    <h2>Compliance by branch</h2><div class="sub">Share of each branch's documents that are not expired</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Branch</th><th class="num">Documents</th><th class="num">Due soon</th><th class="num">Expired</th><th style="width:28%">Compliance</th></tr></thead>
+      <tbody>
+      {% for b in branches %}
+        <tr><td><b>{{ b.name }}</b><div class="small muted">{{ b.city }}</div></td>
+          <td class="num">{{ b.total }}</td><td class="num">{{ b.due_soon }}</td>
+          <td class="num" {% if b.expired %}style="color:var(--burgundy);font-weight:700"{% endif %}>{{ b.expired }}</td>
+          <td>{% if b.rate is not None %}
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="bar {% if b.rate < 85 %}bad{% elif b.rate < 95 %}warn{% endif %}" style="flex:1"><span style="width:{{ b.rate }}%"></span></div>
+              <b>{{ b.rate }}%</b></div>{% else %}<span class="muted">No documents</span>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="5" class="empty">No branches yet. <a href="{% url 'branch_list' %}">Add your first branch</a>.</td></tr>
+      {% endfor %}
+      </tbody></table></div>
+  </div>
+  <div class="card">
+    <h2>Highest-risk document types</h2><div class="sub">Expired or due within {{ due_soon_days }} days</div>
+    <table>
+      <thead><tr><th>Type</th><th class="num">Due soon</th><th class="num">Expired</th></tr></thead>
+      <tbody>
+      {% for t in risk_by_type %}
+        <tr><td><a href="{% url 'document_list' %}?type={{ t.pk }}">{{ t.name }}</a><div class="small muted ar">{{ t.name_ar }}</div></td>
+          <td class="num">{{ t.due_soon }}</td><td class="num" style="color:var(--burgundy);font-weight:700">{{ t.expired }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="empty">Nothing at risk. 🎉</td></tr>
+      {% endfor %}
+      </tbody></table>
+    {% if saudization is not None %}
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+        <div class="small muted" style="font-weight:700;text-transform:uppercase">Saudization (Nitaqat input)</div>
+        <div style="font-size:24px;font-weight:800">{{ saudization }}% <span class="small muted" style="font-weight:500">of {{ emp_total }} active employees are Saudi</span></div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid halves">
+  <div class="card">
+    <h2>Overdue</h2><div class="sub">Oldest first</div>
+    <table><tbody>
+    {% for doc in overdue_list %}
+      <tr><td><a href="{{ doc.get_absolute_url }}"><b>{{ doc.doc_type }}</b></a><div class="small muted">{{ doc.holder }}</div></td>
+        <td class="num">{% include "partials/days.html" %}</td></tr>
+    {% empty %}<tr><td class="empty">No expired documents.</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  <div class="card">
+    <h2>Coming up</h2><div class="sub">Next {{ upcoming_days }} days</div>
+    <table><tbody>
+    {% for doc in upcoming_list %}
+      <tr><td><a href="{{ doc.get_absolute_url }}"><b>{{ doc.doc_type }}</b></a><div class="small muted">{{ doc.holder }}</div></td>
+        <td>{% include "partials/status.html" %}</td><td class="num">{{ doc.expiry_date|date:"j M Y" }}</td></tr>
+    {% empty %}<tr><td class="empty">Nothing due in the next {{ upcoming_days }} days.</td></tr>{% endfor %}
+    </tbody></table>
+    <div style="margin-top:10px"><a href="{% url 'alerts' %}">See all alerts →</a></div>
+  </div>
+</div>
+{{ chart_months|json_script:"chart-months" }}{{ chart_values|json_script:"chart-values" }}
+{% endblock %}
+{% block scripts %}
+{% load static %}<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script>
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+  Chart.defaults.color = "#5F6B67";
+  const months = JSON.parse(document.getElementById("chart-months").textContent);
+  const values = JSON.parse(document.getElementById("chart-values").textContent);
+  new Chart(document.getElementById("workload"), {
+    type: "bar",
+    data: { labels: months, datasets: [{ label: "Documents expiring", data: values,
+      backgroundColor: values.map((v, i) => i < 2 ? "#C9A227" : "#0F766E"), borderRadius: 6 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#EFE7D8" } }, x: { grid: { display: false } } } }
+  });
+  new Chart(document.getElementById("mix"), {
+    type: "doughnut",
+    data: { labels: ["Valid", "Due in {{ upcoming_days }} days", "Due in {{ due_soon_days }} days", "Expired"],
+      datasets: [{ data: [{{ summary.valid }}, {{ summary.upcoming }}, {{ summary.due_soon }}, {{ summary.expired }}],
+        backgroundColor: ["#0F766E", "#D6C7A1", "#C9A227", "#9F1239"], borderWidth: 2, borderColor: "#FFFDF9" }] },
+    options: { maintainAspectRatio: false, cutout: "68%", plugins: { legend: { display: false } } }
+  });
+</script>
+{% endblock %}

@@ -1,71 +1,26 @@
-from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login
 from django.contrib import messages
-from django.contrib.auth import get_user_model
+from django.contrib.auth import login
+from django.db import transaction
+from django.shortcuts import redirect, render
 
-User = get_user_model()
-from django.contrib.auth import logout
+from compliance.models import Company, Membership
 
-def logout_view(request):
-    logout(request)
-    return redirect("home")
+from .forms import RegisterForm
+from .models import Profile
 
 
-
-# ============================
-# إنشاء حساب جديد
-# ============================
 def register_view(request):
-    if request.method == "POST":
-        username = request.POST.get("username")
-        email = request.POST.get("email")
-        password1 = request.POST.get("password1")
-        password2 = request.POST.get("password2")
-
-        # التحقق من المدخلات
-        if password1 != password2:
-            messages.error(request, "كلمتا المرور غير متطابقتين")
-            return redirect("register")
-
-        if User.objects.filter(username=username).exists():
-            messages.error(request, "اسم المستخدم مستخدم مسبقًا")
-            return redirect("register")
-
-        if User.objects.filter(email=email).exists():
-            messages.error(request, "البريد الإلكتروني مستخدم مسبقًا")
-            return redirect("register")
-
-        # إنشاء المستخدم
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password1
-        )
-
+    """Create a user together with their company workspace."""
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    form = RegisterForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            user = form.save()
+            Profile.objects.create(user=user)
+            company = Company.objects.create(name=form.cleaned_data["company_name"])
+            Membership.objects.create(user=user, company=company, role=Membership.Role.ADMIN)
         login(request, user)
-        return redirect("home")  # عدلها حسب صفحتك الرئيسية
-
-    return render(request, "accounts-templates/register.html")
-
-
-# ============================
-# تسجيل الدخول
-# ============================
-def login_view(request):
-    if request.method == "POST":
-        username = request.POST.get("username")
-        password = request.POST.get("password")
-
-        user = authenticate(
-            request,
-            username=username,
-            password=password
-        )
-
-        if user is not None:
-            login(request, user)
-            return redirect("home")
-        else:
-            messages.error(request, "بيانات الدخول غير صحيحة")
-
-    return render(request, "accounts-templates/login.html")
+        messages.success(request, f"Welcome! Your workspace for {company.name} is ready.")
+        return redirect("dashboard")
+    return render(request, "accounts/register.html", {"form": form})

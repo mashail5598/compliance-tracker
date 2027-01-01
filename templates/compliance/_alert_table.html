@@ -1,0 +1,6 @@
+<table><thead><tr><th>Document</th><th>Holder</th><th>Branch</th><th>Expiry</th><th>Time left</th><th>Responsible</th></tr></thead><tbody>
+{% for doc in docs %}
+  <tr><td><a href="{{ doc.get_absolute_url }}"><b>{{ doc.doc_type }}</b></a></td><td>{{ doc.holder }}</td><td>{{ doc.branch|default:"–" }}</td>
+    <td>{{ doc.expiry_date|date:"j M Y" }}</td><td>{% include "partials/days.html" %}</td><td>{{ doc.responsible|default:"–" }}</td></tr>
+{% empty %}<tr><td colspan="6" class="empty">Nothing here.</td></tr>{% endfor %}
+</tbody></table>

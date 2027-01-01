@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Never miss a permit renewal{% endblock %}
+{% block public %}
+<section class="hero">
+  <div>
+    <div class="eyebrow">For Saudi SMEs · Compliance &amp; permits</div>
+    <h1 style="margin-top:10px">Never miss a <em>permit renewal</em> again.</h1>
+    <p class="lead">Commercial registration, municipal licenses, civil defense certificates, iqamas and work permits,
+      all in one place. Get reminded 60, 30 and 7 days before anything expires, and see your compliance rate per branch.</p>
+    <div class="actions">
+      <form method="post" action="{% url 'demo_login' %}">{% csrf_token %}
+        <button class="btn gold lg">Try the live demo →</button></form>
+      <a class="btn ghost lg" href="{% url 'register' %}">Create your workspace</a>
+    </div>
+    <p class="muted small" style="margin-top:14px">The demo uses a fictional company with three branches in Dammam, Khobar and Jubail.</p>
+  </div>
+  <div class="hero-card">
+    <div class="eyebrow">Renewals this month</div>
+    <div class="row"><span>Municipal License · Khobar Warehouse</span><span class="badge due_soon">12 days</span></div>
+    <div class="row"><span>Iqama · Rajesh Kumar</span><span class="badge expired">Overdue</span></div>
+    <div class="row"><span>Civil Defense · Jubail Site</span><span class="badge due_soon">26 days</span></div>
+    <div class="row"><span>GOSI Certificate · Dammam HQ</span><span class="badge upcoming">45 days</span></div>
+    <div class="row"><span style="color:var(--gold);font-weight:700">Compliance rate</span><span style="font-size:26px;font-weight:800">94%</span></div>
+  </div>
+</section>
+<section class="grid features">
+  <div class="card feature"><div class="icon">1</div><h3>Every document, one register</h3>
+    <p class="muted">13 standard Saudi permit types built in, from السجل التجاري to الإقامة, linked to branches and employees.</p></div>
+  <div class="card feature"><div class="icon">2</div><h3>Alerts before fines</h3>
+    <p class="muted">Daily email reminders at 60, 30 and 7 days, an overdue notice, and an audit trail of every renewal.</p></div>
+  <div class="card feature"><div class="icon">3</div><h3>Reporting for management</h3>
+    <p class="muted">Compliance rate by branch, high-risk document types, renewal workload and one-click CSV export for Power BI.</p></div>
+</section>
+{% endblock %}
