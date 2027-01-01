@@ -69,8 +69,8 @@ erDiagram
 ## Run it locally
 
 ```bash
-git clone https://github.com/mashail5598/mashailm.git
-cd mashailm
+git clone https://github.com/mashail5598/compliance-tracker.git
+cd compliance-tracker
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
